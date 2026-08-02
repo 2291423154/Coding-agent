@@ -1,0 +1,6 @@
+langchain-openai
+langchain-core
+python-dotenv
+lark-oapi
+langfuse
+pytest
