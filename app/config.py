@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 
 # 加载项目根目录 .env（如果存在）
-load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
 
 class Config:

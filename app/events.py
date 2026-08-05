@@ -115,8 +115,11 @@ def create_event(workspace: str, event_type: str, text: str, **kwargs):
     events_dir.mkdir(parents=True, exist_ok=True)
     data = {"type": event_type, "text": text}
     data.update(kwargs)
-    # 用时间戳保证文件名唯一
-    fname = f"{int(time.time())}_{event_type}.json"
+    # 用时间戳 + 微秒 + 自增序号保证文件名唯一
+    import random
+    ts = int(time.time() * 1_000_000)  # 微秒级
+    suffix = random.randint(1000, 9999)
+    fname = f"{ts}_{suffix}_{event_type}.json"
     path = events_dir / fname
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     return str(path)

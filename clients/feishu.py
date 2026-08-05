@@ -91,8 +91,10 @@ def main():
         except json.JSONDecodeError:
             text = message.content or ""
 
+        thread_id = f"feishu-{chat_id}"
+
         if text in ("/new", "新会话"):
-            SessionStore(workspace).clear()
+            SessionStore(workspace, session_id=thread_id).clear()
             reply(chat_id, "会话已清空")
             return
 
@@ -100,7 +102,7 @@ def main():
             reply(chat_id, "🤖 开始处理，请稍候...")
             try:
                 os.environ["AUTO_APPROVE"] = "true"
-                result = agent.run(text, thread_id=f"feishu-{chat_id[:8]}")
+                result = agent.run(text, thread_id=thread_id)
                 reply(chat_id, f"✅ 完成：\n{result['answer']}")
             except Exception as e:
                 reply(chat_id, f"❌ 出错: {str(e)[:200]}")

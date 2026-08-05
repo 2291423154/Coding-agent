@@ -1,4 +1,4 @@
-"""CodingAgent 完整评估 — 4 类任务（适配自研 agent 框架）"""
+"""CodingAgent 完整评估 — 4 类任务（Function Calling 版本）"""
 import os
 import shutil
 import subprocess

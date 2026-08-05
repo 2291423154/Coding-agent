@@ -1,7 +1,7 @@
 """统一 LLM 接口 — 对标 TravelAgent 的 llms.py，支持 4 种后端
 
 通过 LLM_TYPE 环境变量切换后端，换模型只改配置不改代码：
-- openai: OpenAI 兼容端点（阿里百炼等）
+- openai: OpenAI 兼容端点（DeepSeek / 阿里百炼 / 任意 OpenAI 兼容 API）
 - qwen: 阿里 DashScope 原生
 - oneapi: OneAPI 代理
 - ollama: 本地 Ollama
@@ -89,11 +89,10 @@ def create_llm(tools: list = None) -> ChatOpenAI:
     if not config["api_key"]:
         raise LLMInitializationError(f"LLM 类型 {llm_type} 缺少 API Key，请在 .env 配置")
 
-    # ollama 本地无需真实 key
-    if llm_type == "ollama":
-        config["api_key"] = "ollama"
+    # ollama 的 api_key 已在 MODEL_CONFIGS 中设为 "ollama"，无需再次设置
+    # （检查 if not config["api_key"] 对 "ollama" 不会触发，因为它是一个非空字符串）
 
-    kwargs = dict(
+    llm = ChatOpenAI(
         base_url=config["base_url"],
         api_key=config["api_key"],
         model=config["chat_model"],
@@ -101,9 +100,11 @@ def create_llm(tools: list = None) -> ChatOpenAI:
         timeout=60,
         max_retries=2,
     )
+    # Function Calling：用 bind_tools() 绑定工具 schema
+    # （不通过构造函数传 tools——新版 LangChain 推荐 bind_tools 模式）
     if tools:
-        kwargs["tools"] = tools
+        llm = llm.bind_tools(tools)
 
-    llm = ChatOpenAI(**kwargs)
-    logger.info(f"初始化 LLM: {llm_type} / {config['chat_model']}")
+    logger.info(f"初始化 LLM: {llm_type} / {config['chat_model']}"
+                + (f"（已绑定 {len(tools)} 个工具）" if tools else ""))
     return llm

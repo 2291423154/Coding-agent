@@ -79,7 +79,15 @@ class LogStore:
         if not self.file.exists():
             return []
         lines = self.file.read_text(encoding="utf-8").strip().splitlines()
-        return [json.loads(l) for l in lines[-n:] if l]
+        results = []
+        for l in lines[-n:]:
+            if not l:
+                continue
+            try:
+                results.append(json.loads(l))
+            except json.JSONDecodeError:
+                continue
+        return results
 
     def search(self, keyword: str, limit: int = 10) -> list[dict]:
         """按关键词搜索历史（参考 pi-mono grep log.jsonl 的设计）"""

@@ -9,7 +9,7 @@
 | 模块 | 是否自研 | 说明 |
 |------|---------|------|
 | **ReAct 循环** | ✅ 自研 | Thought → Action → Observation 手动实现 |
-| **工具调用解析** | ✅ 自研 | 解析 LLM 输出的 `[TOOL]` JSON，执行并回填结果 |
+| **工具调用** | Function Calling | LLM 通过原生 tools 参数调用工具（bind_tools），无需文本解析 |
 | **记忆系统** | ✅ 自研 | MEMORY.md + context.jsonl + log.jsonl 三层 |
 | **沙箱隔离** | ✅ 自研 | host / docker 双模式执行器 |
 | **定时任务** | ✅ 自研 | events 文件监视器（immediate/one-shot/periodic） |
@@ -17,7 +17,7 @@
 | **LLM 调用** | 用库 | langchain-openai（统一接口，避免重复造轮子） |
 | **工具装饰器** | 用库 | langchain_core 的 @tool（简化 schema 定义） |
 
-**为什么自研**：深入理解 Agent 内核（循环、工具解析、状态管理），而不是只做框架的调用者。这也让我能完全掌控行为、自由扩展。
+**为什么自研**：深入理解 Agent 内核（循环、工具编排、状态管理），而不是只做框架的调用者。这也让我能完全掌控行为、自由扩展。
 
 ## 核心特性
 
@@ -28,6 +28,7 @@
 - **SettingsManager**：settings.json 用户偏好，约束 Agent 行为
 - **沙箱隔离**：host / docker 双模式，Agent 无法破坏宿主机
 - **HITL 审核**：危险操作确认 + 危险命令白名单
+- **自动熔断**：相同调用重复 3 次或连续失败 3 次自动喊停，防止死循环
 - **定时任务**：events 系统（immediate / one-shot / periodic）
 - **文件交付**：attach 工具把产物复制到 deliverables 目录
 - **多前端**：CLI + 飞书 Bot
@@ -56,15 +57,14 @@
 
 ## Langfuse 可观测性
 
-每次 Agent 执行通过 Langfuse 记录完整 Trace：
+每次 Agent 执行通过 Langfuse 记录 Trace：
 
 | 记录点 | 内容 |
 |--------|------|
-| `run()` | agent 类型 trace（任务输入/输出） |
-| `_call_llm()` | 每次 LLM 调用的输入/输出 |
-| `_execute_tool()` | 每次工具调用的参数/结果 |
+| `run()` | agent 根 trace（任务输入/输出/耗时，含完整 Function Calling 链路） |
+| `_execute_tool()` | 每次工具调用的参数/结果（作为 run() 的子 span） |
 
-**自研框架的手动埋点**：不依赖 LangGraph 的自动 callback，通过 `@observe()` 装饰器手动标注 `_call_llm`（LLM 调用）和 `_execute_tool`（工具调用），`run()` 作为 agent 根 trace。这样能在 Langfuse 面板直观看到 Agent 每一步选了哪个工具、用了多少 token、耗时多少。
+**手动埋点**：通过 `@observe()` 装饰器标注关键节点。`run()` 创建 agent 级根 span，`_execute_tool()` 创建工具子 span。LLM 调用本身在 ReAct 循环内发生，消耗的 token 和耗时体现在 agent 根 trace 中。
 
 ```bash
 # .env 配置
@@ -136,4 +136,13 @@ CodingAgent/
 python -m tests.test_eval
 ```
 
-覆盖 4 类任务：修复 bug / 跑通测试 / 实现功能 / 重构 + 补测试。
+覆盖 4 类编程任务，每轮自动重置项目到缺陷状态 → Agent 修复 → 脚本化校验：
+
+| 任务 | 考察能力 | 当前结果 |
+|------|---------|---------|
+| 修复购物车总价 bug | 代码定位 | ✅ |
+| 跑通现有测试 | 系统性诊断 | ✅ |
+| 实现折扣功能 | 需求→实现 | ✅ |
+| 重构 + 补测试 | 代码质量意识 | ✅ |
+
+最新评估：**4/4 全部通过**（deepseek-v4-flash，2026-08-05）。

@@ -59,7 +59,7 @@ class SettingsManager:
         if not data:
             return ""
         lines = [f"- {k}: {v}" for k, v in data.items()]
-        return "## 用户设置（必须遵守）\n" + "\n".join(lines) + "\n"
+        return "\n".join(lines) + "\n"
 
     def all(self) -> dict:
         return self._read()
